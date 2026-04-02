@@ -7,6 +7,9 @@ import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Upload from './pages/Upload'
 import Editor from './pages/Editor'
+import Debug from './pages/Debug'
+
+const isDebug = import.meta.env.DEV
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -58,6 +61,17 @@ function App() {
               </PrivateRoute>
             }
           />
+          {/* Debug route - only visible in development */}
+          {isDebug && (
+            <Route
+              path="/debug"
+              element={
+                <Layout>
+                  <Debug />
+                </Layout>
+              }
+            />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
