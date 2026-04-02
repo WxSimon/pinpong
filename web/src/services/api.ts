@@ -177,3 +177,42 @@ export const clipAPI = {
     return `/api/clips/${id}/download${token ? `?token=${token}` : ''}`
   },
 }
+
+// Debug API (only available in DEBUG mode)
+export interface DetectionResult {
+  filename: string
+  detections: Array<{
+    x: number
+    y: number
+    radius: number
+    confidence: number
+  }>
+  annotated_image?: string
+  error?: string
+}
+
+export interface BatchDetectionResponse {
+  results: DetectionResult[]
+  model_info: {
+    model_path: string
+    model_exists: boolean
+    confidence_threshold: number
+  }
+  total_detections: number
+}
+
+export const debugAPI = {
+  getStatus: () => api.get<{ debug: boolean; model_exists: boolean }>('/debug/status'),
+
+  detectImages: async (files: File[], confidence: number = 0.3) => {
+    const formData = new FormData()
+    files.forEach((file) => {
+      formData.append('files', file)
+    })
+    formData.append('confidence', confidence.toString())
+
+    return api.post<BatchDetectionResponse>('/debug/detect-images', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+}

@@ -1,8 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Video, LogOut, User, Upload, Home } from 'lucide-react'
+import { Video, LogOut, User, Upload, Home, Bug } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { Button } from './ui/button'
 import { cn } from '../lib/utils'
+
+const isDebug = import.meta.env.DEV
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuthStore()
@@ -17,6 +19,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { path: '/', label: '首页', icon: Home },
     { path: '/upload', label: '上传', icon: Upload },
+    ...(isDebug ? [{ path: '/debug', label: '调试', icon: Bug }] : []),
   ]
 
   return (

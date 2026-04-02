@@ -38,7 +38,7 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str
     nickname: Optional[str] = None
-    verify_code: str
+    verify_code: Optional[str] = None  # DEBUG模式下可选
 
 
 class UserLogin(BaseModel):
@@ -162,32 +162,34 @@ async def register(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    """注册新用户（需要验证码）"""
+    """注册新用户（DEBUG模式下不需要验证码）"""
     client_ip = get_client_ip(request)
     device_info = get_device_info(request)
 
-    # 验证验证码
-    try:
-        verifier = get_verifier(settings.VERIFIER_TYPE, {
-            "smtp_host": settings.SMTP_HOST,
-            "smtp_port": settings.SMTP_PORT,
-            "smtp_user": settings.SMTP_USER,
-            "smtp_password": settings.SMTP_PASSWORD,
-            "from_email": settings.FROM_EMAIL,
-            "from_name": settings.FROM_NAME,
-        })
+    # 验证验证码（DEBUG模式下跳过）
+    from app.core.config import DEBUG
+    if not DEBUG:
+        try:
+            verifier = get_verifier(settings.VERIFIER_TYPE, {
+                "smtp_host": settings.SMTP_HOST,
+                "smtp_port": settings.SMTP_PORT,
+                "smtp_user": settings.SMTP_USER,
+                "smtp_password": settings.SMTP_PASSWORD,
+                "from_email": settings.FROM_EMAIL,
+                "from_name": settings.FROM_NAME,
+            })
 
-        verify_result = await verifier.verify_code(
-            target=user_data.email,
-            code=user_data.verify_code,
-            code_type=VerifyCodeType.REGISTER
-        )
+            verify_result = await verifier.verify_code(
+                target=user_data.email,
+                code=user_data.verify_code,
+                code_type=VerifyCodeType.REGISTER
+            )
 
-        if not verify_result.success:
-            raise HTTPException(status_code=400, detail=verify_result.message)
+            if not verify_result.success:
+                raise HTTPException(status_code=400, detail=verify_result.message)
 
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
     # 检查邮箱是否已存在
     existing_user = db.query(UserDB).filter(UserDB.email == user_data.email).first()
